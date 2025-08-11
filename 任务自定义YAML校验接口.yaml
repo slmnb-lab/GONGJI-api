@@ -1,0 +1,222 @@
+openapi: 3.0.1
+info:
+  title: 任务自定义YAML校验接口
+  description: 共绩算力 Open API - 任务自定义YAML校验接口
+  version: 1.0.0
+paths:
+  /api/deployment/task/encrypt/check:
+    post:
+      summary: 任务自定义YAML校验接口
+      deprecated: false
+      description: >-
+        此接口为任务自定义YAML校验接口，用于验证部署配置的数字签名，确保配置内容在传输过程中未被篡改。
+
+
+        API 加验签说明
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/encrypt/check）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+      tags:
+        - 共绩算力 Open API/任务
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: token
+          in: header
+          description: API 密钥
+          required: true
+          example: 'your_api_token_here'
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: API 版本号，RSA 模式必填
+          required: false
+          example: '1.0.0'
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: 时间戳（毫秒级），RSA 模式必填
+          required: false
+          example: '1747379023000'
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: RSA 签名字符串，仅 RSA 模式需要
+          required: false
+          example: 'base64_encoded_signature_here'
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                config_signature:
+                  type: string
+                  description: 配置内容签名值(Base64编码)，用于验证配置完整性
+                  example: MIIEpAIBAAKCAQEA3Z4vI9yV...
+                public_key_id:
+                  type: string
+                  description: KMS中的公钥标识，用于获取验证公钥
+                  example: kms_key_rsa_2025q3
+                algorithm:
+                  type: string
+                  description: 签名算法类型，支持RSA和SM2算法
+                  enum:
+                    - RSA_2048
+                    - SM2
+                  default: RSA_2048
+                  example: RSA_2048
+                hash_method:
+                  type: string
+                  description: 哈希算法类型，用于计算配置内容的哈希值
+                  enum:
+                    - SHA256
+                    - SM3
+                  default: SHA256
+                  example: SHA256
+                original_checksum:
+                  type: string
+                  description: 原始配置的SHA256校验和，用于验证配置内容完整性
+                  example: a1b2c3d4e5f67890abcdef1234567890abcdef1234567890abcdef123456
+              required:
+                - config_signature
+                - public_key_id
+                - original_checksum
+      responses:
+        '200':
+          description: '请求成功'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 响应码
+                    example: '0000'
+                  validity:
+                    type: boolean
+                    description: 签名是否有效
+                    example: true
+                  verification_time:
+                    type: string
+                    format: date-time
+                    description: 验证完成时间
+                    example: '2025-06-20T02:25:14Z'
+                  public_key_status:
+                    type: string
+                    description: 公钥状态，表示密钥的可用性
+                    enum:
+                      - ACTIVE
+                      - NEAR_EXPIRY
+                      - REVOKED
+                    example: ACTIVE
+                required:
+                  - code
+                  - validity
+                x-apifox-orders:
+                  - code
+                  - validity
+                  - verification_time
+                  - public_key_status
+              example:
+                code: '0000'
+                validity: true
+                verification_time: '2025-06-20T02:25:14Z'
+                public_key_status: ACTIVE
+          headers:
+            x-envoy-upstream-service-time:
+              example: 29
+              schema:
+                type: integer
+          x-apifox-name: 成功
+        '400':
+          description: '请求参数错误'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                    example: SEC_001
+                  reason:
+                    type: string
+                    title: 错误原因
+                    example: 签名与内容不匹配
+                  kms_key_status:
+                    type: string
+                    title: KMS密钥状态
+                    example: ACTIVE
+                x-apifox-orders:
+                  - code
+                  - reason
+                  - kms_key_status
+              example:
+                code: SEC_001
+                reason: 签名与内容不匹配
+                kms_key_status: ACTIVE
+          headers: {}
+          x-apifox-name: 请求有误
+        '403':
+          description: '禁止访问'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                    example: SEC_003
+                  key_expiry_date:
+                    type: string
+                    format: date-time
+                    title: 密钥过期时间
+                    example: '2025-01-01T00:00:00Z'
+                x-apifox-orders:
+                  - code
+                  - key_expiry_date
+              example:
+                code: SEC_003
+                key_expiry_date: '2025-01-01T00:00:00Z'
+          headers: {}
+          x-apifox-name: 禁止访问
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-311352630-run
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

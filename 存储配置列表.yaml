@@ -1,0 +1,201 @@
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /api/storage/get_storage:
+    get:
+      summary: 存储配置列表
+      deprecated: false
+      description: >-
+        此接口为任务删除接口，删除后任务将停止计费，资源将释放。不可以恢复！
+
+
+        API 加验签说明
+
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/create）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 如果请求体需要加密，则 data 为加密后的 Base64 字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+      tags:
+        - 共绩算力 Open API/存储
+      parameters:
+        - name: status
+          in: query
+          description: Unactivated（未加速）,Activate（加速中）,Delete（已删除）
+          required: false
+          example: Unactivated,Activate
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 分页
+          required: false
+          example: 1
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          description: 分页大小
+          required: false
+          example: 10
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      count:
+                        type: integer
+                      results:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            storage_id:
+                              type: integer
+                            juicefs_region_id:
+                              type: integer
+                            storage_name:
+                              type: string
+                            k3s_cloud_name:
+                              type: string
+                            k3s_region_name:
+                              type: string
+                            regions:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  tag:
+                                    type: string
+                                  name:
+                                    type: string
+                                required:
+                                  - tag
+                                  - name
+                                x-apifox-orders:
+                                  - tag
+                                  - name
+                            activate_regions:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  tag:
+                                    type: string
+                                  name:
+                                    type: string
+                                required:
+                                  - tag
+                                  - name
+                                x-apifox-orders:
+                                  - tag
+                                  - name
+                            bucket:
+                              type: string
+                            size:
+                              type: integer
+                            dir:
+                              type: string
+                            endpoint:
+                              type: string
+                            status:
+                              type: string
+                            last_sync_time:
+                              type: string
+                            deployments:
+                              type: 'null'
+                          required:
+                            - storage_id
+                            - juicefs_region_id
+                            - storage_name
+                            - k3s_cloud_name
+                            - k3s_region_name
+                            - regions
+                            - activate_regions
+                            - bucket
+                            - size
+                            - dir
+                            - endpoint
+                            - status
+                            - last_sync_time
+                            - deployments
+                          x-apifox-orders:
+                            - storage_id
+                            - juicefs_region_id
+                            - storage_name
+                            - k3s_cloud_name
+                            - k3s_region_name
+                            - regions
+                            - activate_regions
+                            - bucket
+                            - size
+                            - dir
+                            - endpoint
+                            - status
+                            - last_sync_time
+                            - deployments
+                    required:
+                      - count
+                      - results
+                    x-apifox-orders:
+                      - count
+                      - results
+                required:
+                  - code
+                  - message
+                  - data
+                x-apifox-orders:
+                  - code
+                  - message
+                  - data
+          headers: {}
+          x-apifox-name: 成功
+      security: []
+      x-apifox-folder: 共绩算力 Open API/存储
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-314646799-run
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

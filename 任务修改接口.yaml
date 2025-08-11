@@ -1,0 +1,284 @@
+openapi: 3.0.1
+info:
+  title: 任务修改接口
+  description: 共绩算力 Open API - 任务修改接口
+  version: 1.0.0
+paths:
+  /api/deployment/task/update:
+    post:
+      summary: 任务修改接口
+      deprecated: false
+      description: >-
+      
+        此接口为任务修改接口，支持更新部署任务的运行时配置参数，包括资源配置、副本数量、环境变量等。
+
+
+        API 加验签说明
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/update）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+        - 此接口要求二级密钥加签
+        - 更新操作将触发部署系统实时热重载
+        - 修改后的配置会立即生效，无需重启任务
+
+
+        自定义 YAML 配置说明
+
+
+        此接口支持通过自定义 YAML 配置来创建和修改任务，支持多种 Kubernetes 资源类型：
+
+
+        YAML 配置示例
+
+        简单 Pod 配置示例：
+        ```yaml
+        apiVersion: v1
+        kind: Pod
+        metadata:
+          name: nginx-pod
+          labels:
+            app: nginx
+        spec:
+          containers:
+          - name: nginx
+            image: nginx:latest
+            ports:
+            - containerPort: 80
+            resources:
+              requests:
+                memory: "64Mi"
+                cpu: "250m"
+              limits:
+                memory: "128Mi"
+                cpu: "500m"
+        ```
+
+        GPU 训练配置示例：
+        ```yaml
+        apiVersion: v1
+        kind: Pod
+        metadata:
+          name: gpu-training-pod
+          labels:
+            app: gpu-training
+        spec:
+          containers:
+          - name: cuda-training
+            image: nvidia/cuda:11.8-base-ubuntu20.04
+            command: ["/bin/bash"]
+            args: ["-c", "nvidia-smi && sleep 3600"]
+            resources:
+              requests:
+                nvidia.com/gpu: 1
+                memory: "4Gi"
+                cpu: "2"
+              limits:
+                nvidia.com/gpu: 1
+                memory: "8Gi"
+                cpu: "4"
+            env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: "all"
+            - name: NVIDIA_DRIVER_CAPABILITIES
+              value: "compute,utility"
+        ```
+      tags:
+        - 共绩算力 Open API/任务
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: token
+          in: header
+          description: API 密钥
+          required: true
+          example: 'your_api_token_here'
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: API 版本号，RSA 模式必填
+          required: false
+          example: '1.0.0'
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: 时间戳（毫秒级），RSA 模式必填
+          required: false
+          example: '1747379023000'
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: RSA 签名字符串，仅 RSA 模式需要
+          required: false
+          example: 'base64_encoded_signature_here'
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                task_id:
+                  type: string
+                  description: 任务全局唯一标识，可通过任务列表查询接口获取
+                  example: tsk_9d3e8c5a7b
+                resource_profile:
+                  type: string
+                  description: 资源配置类型，支持标准配置和 GPU 配置
+                  enum:
+                    - standard_v1
+                    - gpu_t4
+                    - gpu_a100
+                  example: standard_v1
+                replicas:
+                  type: integer
+                  description: 副本数量，范围 1-50
+                  minimum: 1
+                  maximum: 50
+                  example: 2
+                env_vars:
+                  type: object
+                  description: 环境变量配置，键值对形式
+                  additionalProperties:
+                    type: string
+                  example:
+                    APP_ENV: production
+                    LOG_LEVEL: INFO
+                    DATABASE_URL: postgresql://user:pass@db:5432/app
+              required:
+                - task_id
+                - resource_profile
+              x-apifox-orders:
+                - task_id
+                - resource_profile
+                - replicas
+                - env_vars
+              x-apifox-ignore-properties: []
+      responses:
+        '200':
+          description: '请求成功'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 响应码
+                    example: '0000'
+                  reload_duration:
+                    type: number
+                    format: float
+                    description: 热重载耗时(秒)
+                    example: 1.24
+                  next_validation:
+                    type: string
+                    format: date-time
+                    description: 下次配置校验时间
+                    example: '2025-06-20T03:05:00Z'
+                x-apifox-orders:
+                  - code
+                  - reload_duration
+                  - next_validation
+                x-apifox-ignore-properties: []
+              example:
+                code: '0000'
+                reload_duration: 1.24
+                next_validation: '2025-06-20T03:05:00Z'
+          headers:
+            x-envoy-upstream-service-time:
+              example: 124
+              schema:
+                type: integer
+          x-apifox-name: 成功
+        '401':
+          description: '认证失败'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          headers: {}
+          x-apifox-name: 没有权限
+        '409':
+          description: '资源配额冲突'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                    example: '2003'
+                  conflict_resources:
+                    type: array
+                    items:
+                      type: string
+                    title: 冲突的资源类型
+                    example: [gpu_a100]
+                x-apifox-orders:
+                  - code
+                  - conflict_resources
+                x-apifox-ignore-properties: []
+              example:
+                code: '2003'
+                conflict_resources: [gpu_a100]
+          headers: {}
+          x-apifox-name: '409'
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-269530619-run
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error_code:
+          type: string
+          title: 错误码
+          example: SEC_SIGN_INVALID
+        error_msg:
+          type: string
+          title: 错误信息
+          example: 签名有效期已过期
+      x-apifox-orders:
+        - error_code
+        - error_msg
+      x-apifox-ignore-properties: []
+      x-apifox-folder: ''
+      example:
+        error_code: SEC_SIGN_INVALID
+        error_msg: 签名有效期已过期
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

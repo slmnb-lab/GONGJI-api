@@ -1,0 +1,282 @@
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /api/deployment/task/points:
+    get:
+      summary: 任务节点列表查询接口
+      deprecated: false
+      description: >-
+        此接口为任务节点列表信息的查询接口
+
+
+        API 加验签说明
+
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/create）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 如果请求体需要加密，则 data 为加密后的 Base64 字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+      tags:
+        - 共绩算力 Open API/节点
+      parameters:
+        - name: task_id
+          in: query
+          description: 任务id
+          required: true
+          example: 388
+          schema:
+            type: integer
+        - name: page
+          in: query
+          description: 页码（默认为1）
+          required: false
+          example: 1
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          description: 页码数量（默认为10）
+          required: false
+          example: 10
+          schema:
+            type: integer
+        - name: status
+          in: query
+          description: 任务状态可以组合查询（Running运行中，Pending等待中，Failed异常，End结束）(默认查询所有Pod)
+          required: false
+          example: Running,Pending,Failed
+          schema:
+            type: string
+        - name: token
+          in: header
+          description: ''
+          required: true
+          example: ''
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: ''
+          required: true
+          example: '1747379023000'
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: ''
+          required: true
+          example: 1.0.0
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: 如果token为简易模式则无需填写此字段
+          required: false
+          example: ''
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 响应码
+                  message:
+                    type: string
+                    title: 响应文案
+                  data:
+                    type: object
+                    properties:
+                      count:
+                        type: integer
+                        title: pod数量
+                      results:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            point_id:
+                              type: integer
+                              title: point_id
+                            name:
+                              type: string
+                              title: 节点名
+                            status:
+                              type: string
+                              title: 节点状态
+                            region:
+                              type: string
+                              title: idc集群标识
+                            region_name:
+                              type: string
+                              title: idc集群名
+                            resource:
+                              type: object
+                              properties:
+                                gpu_name:
+                                  type: string
+                                  title: gpu类型
+                                gpu_count:
+                                  type: integer
+                                  title: gpu数量
+                              required:
+                                - gpu_name
+                                - gpu_count
+                              x-apifox-orders:
+                                - gpu_name
+                                - gpu_count
+                              title: 设备资源
+                            containers:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+                                    title: container_name
+                                  image:
+                                    type: string
+                                    title: 镜像地址
+                                  gpu_limit:
+                                    type: integer
+                                    title: gpu数量
+                                required:
+                                  - name
+                                  - image
+                                  - gpu_limit
+                                x-apifox-orders:
+                                  - name
+                                  - image
+                                  - gpu_limit
+                            runing_time:
+                              type: integer
+                              title: 运行时间（秒）
+                            billing_value:
+                              type: integer
+                              title: 计费coin数量
+                          required:
+                            - point_id
+                            - name
+                            - status
+                            - region
+                            - region_name
+                            - resource
+                            - containers
+                            - runing_time
+                            - billing_value
+                          x-apifox-orders:
+                            - point_id
+                            - name
+                            - status
+                            - region
+                            - region_name
+                            - resource
+                            - containers
+                            - runing_time
+                            - billing_value
+                    required:
+                      - count
+                      - results
+                    x-apifox-orders:
+                      - count
+                      - results
+                required:
+                  - code
+                  - message
+                  - data
+                x-apifox-orders:
+                  - code
+                  - message
+                  - data
+              example:
+                code: '0000'
+                message: success
+                data:
+                  count: 2
+                  results:
+                    - point_id: 873948
+                      name: >-
+                        suanleme-corn-job-handlererror-36-68zboyj4-b9796dc4f-jzg8p
+                      status: Running
+                      region: qinghai-yidong
+                      region_name: 青海-移动
+                      resource:
+                        gpu_name: 910B
+                        gpu_count: 1
+                      containers:
+                        - service_name: null
+                          name: suanleme-corn-job-handlererror-container
+                          image: >-
+                            idc.suanleme.cn/suanlemeharbor/library/ffmpeg-api:cpu
+                          gpu_limit: 1
+                        - service_name: null
+                          name: istio-proxy
+                          image: easzlab.io.local:5000/istio/proxyv2:1.24.2
+                          gpu_limit: 0
+                      runing_time: 439
+                      billing_value: 0
+                    - point_id: 873947
+                      name: >-
+                        suanleme-corn-job-handlererror-36-68zboyj4-b9796dc4f-5hxw9
+                      status: Running
+                      region: qinghai-yidong
+                      region_name: 青海-移动
+                      resource:
+                        gpu_name: 910B
+                        gpu_count: 1
+                      containers:
+                        - service_name: null
+                          name: suanleme-corn-job-handlererror-container
+                          image: >-
+                            idc.suanleme.cn/suanlemeharbor/library/ffmpeg-api:cpu
+                          gpu_limit: 1
+                        - service_name: null
+                          name: istio-proxy
+                          image: easzlab.io.local:5000/istio/proxyv2:1.24.2
+                          gpu_limit: 0
+                      runing_time: 466
+                      billing_value: 0
+          headers: {}
+          x-apifox-name: 成功
+      security: []
+      x-apifox-folder: 共绩算力 Open API/节点
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-296885186-run
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

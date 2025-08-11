@@ -1,0 +1,247 @@
+openapi: 3.0.1
+info:
+  title: 任务列表查询接口
+  description: 共绩算力 Open API - 任务列表查询接口
+  version: 1.0.0
+paths:
+  /api/deployment/task/search:
+    get:
+      summary: 任务列表查询接口
+      description: >-
+        此接口为任务列表查询接口，支持按状态、分页等条件查询任务列表。
+
+
+        API 加验签说明
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/search）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串（GET 请求可能为空）
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - GET 请求的 data 参数通常为空字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+      tags:
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: status
+          in: query
+          description: 任务状态可以组合查询（Running运行中，Pending等待中，Paused暂停，End结束）（默认查询除End状态外的任务）
+          required: false
+          example: 'Running,Pending,Paused'
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: 页码（默认为1）
+          required: false
+          example: 1
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          description: 每页数量（默认为10）
+          required: false
+          example: 10
+          schema:
+            type: integer
+        - name: token
+          in: header
+          description: API 密钥
+          required: true
+          example: 'your_api_token_here'
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: 时间戳（毫秒级），RSA 模式必填
+          required: false
+          example: '1747379023000'
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: API 版本号，RSA 模式必填
+          required: false
+          example: '1.0.0'
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: RSA 签名字符串，仅 RSA 模式需要
+          required: false
+          example: 'base64_encoded_signature_here'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: '请求成功'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 响应码
+                  message:
+                    type: string
+                    title: 响应信息
+                  data:
+                    type: object
+                    properties:
+                      count:
+                        type: integer
+                        title: 任务数量
+                      results:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            task_id:
+                              type: integer
+                              title: 任务id
+                            status:
+                              type: string
+                              title: 任务状态
+                              description: Running,Pending,Paused,End
+                            task_name:
+                              type: string
+                              title: 任务名
+                            points:
+                              type: integer
+                              title: 任务点数
+                            runing_points:
+                              type: integer
+                              title: 运行节点数
+                            billing_value:
+                              type: integer
+                              title: coin计费
+                            remote_ports:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  url:
+                                    type: string
+                                    title: 回传url
+                                  service_name:
+                                    type: string
+                                    title: 服务名称:端口
+                                required:
+                                  - url
+                                  - service_name
+                              title: 暴露端口
+                          required:
+                            - task_id
+                            - status
+                            - task_name
+                            - points
+                            - runing_points
+                            - billing_value
+                            - remote_ports
+                    required:
+                      - count
+                      - results
+              example:
+                code: '0000'
+                message: 'success'
+                data:
+                  count: 10
+                  results:
+                    - task_id: 374
+                      status: Pending
+                      task_name: api-sdk-test
+                      points: 2
+                      runing_points: 0
+                      billing_value: 0
+                      remote_ports:
+                        - url: https://api-sdk-test-36-xhbmggkh-8000.suanleme.cloud
+                          service_name: api-sdk-test:8000
+                    - task_id: 362
+                      status: Pending
+                      task_name: suanleme-corn-job-handlererror
+                      points: 1
+                      runing_points: 0
+                      billing_value: 77746176
+                      remote_ports:
+                        - url: https://suanleme-corn-job-handlererror-36-w3pdxz3w-8000.suanleme.cloud
+                          service_name: suanleme-corn-job-handlererror:8000
+        '400':
+          description: '请求参数错误'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                  message:
+                    type: string
+                    title: 错误信息
+              example:
+                code: '4001'
+                message: '参数验证失败'
+        '401':
+          description: '认证失败'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                  message:
+                    type: string
+                    title: 错误信息
+              example:
+                code: '4001'
+                message: '签名验证失败或 token 无效'
+        '500':
+          description: '服务器内部错误'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                  message:
+                    type: string
+                    title: 错误信息
+              example:
+                code: '5000'
+                message: '服务器内部错误'
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

@@ -1,0 +1,446 @@
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /api/deployment/resource/search:
+    get:
+      summary: 显卡资源查询接口
+      deprecated: false
+      description: >-
+        此接口为资源查询接口，作为任务发布的前置流程。尤其需要注意mark标识，此为后续发布任务时标注卡类型所必须。对于同一种资源（如4090），不同数量的卡对应不同的mark，**建议您获取先获取最新的mark标识在进行其他接口的操作**。
+
+
+       
+        API 加验签说明
+
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/create）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 如果请求体需要加密，则 data 为加密后的 Base64 字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+      tags:
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: token
+          in: header
+          description: ''
+          required: true
+          example: ''
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: ''
+          required: true
+          example: 1.0.0
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: ''
+          required: true
+          example: '1747379023000'
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: 如果token为简易模式则无需填写此字段
+          required: false
+          example: ''
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 响应码
+                  message:
+                    type: string
+                    title: 响应文案
+                  data:
+                    type: object
+                    properties:
+                      count:
+                        type: integer
+                        title: 资源类型总量
+                      results:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            device_name:
+                              type: string
+                              title: 设备名称
+                            regions:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  region:
+                                    type: string
+                                    title: idc集群标识
+                                  region_name:
+                                    type: string
+                                    title: idc集群名
+                                  mark:
+                                    type: object
+                                    properties:
+                                      resource:
+                                        type: object
+                                        properties:
+                                          device_name:
+                                            type: string
+                                            title: 设备名称
+                                          region:
+                                            type: string
+                                            title: idc集群标识
+                                          gpu_name:
+                                            type: string
+                                            title: gpu类型
+                                          gpu_count:
+                                            type: integer
+                                            title: gpu数量
+                                          gpu_memory:
+                                            type: integer
+                                            title: gpu显存
+                                          memory:
+                                            type: integer
+                                            title: 设备内存
+                                          cpu_cores:
+                                            type: integer
+                                            title: cpu核数
+                                        required:
+                                          - device_name
+                                          - region
+                                          - gpu_name
+                                          - gpu_count
+                                          - gpu_memory
+                                          - memory
+                                          - cpu_cores
+                                        x-apifox-orders:
+                                          - device_name
+                                          - region
+                                          - gpu_name
+                                          - gpu_count
+                                          - gpu_memory
+                                          - memory
+                                          - cpu_cores
+                                        title: 设备资源
+                                      mark:
+                                        type: string
+                                        title: mark标识，用于任务创建
+                                    required:
+                                      - resource
+                                      - mark
+                                    x-apifox-orders:
+                                      - resource
+                                      - mark
+                                    title: 资源mark
+                                  price:
+                                    type: integer
+                                    title: 价格（每秒，除于1000000）
+                                  inventory:
+                                    type: integer
+                                    title: 库存
+                                required:
+                                  - region
+                                  - region_name
+                                  - mark
+                                  - price
+                                  - inventory
+                                x-apifox-orders:
+                                  - region
+                                  - region_name
+                                  - mark
+                                  - price
+                                  - inventory
+                            gpu_name:
+                              type: string
+                              title: gpu类型
+                            gpu_memory:
+                              type: integer
+                              title: gpu显存
+                            gpu_count:
+                              type: integer
+                              title: gpu数量
+                            memory:
+                              type: integer
+                              title: 设备内存
+                            cpu_cores:
+                              type: integer
+                              title: cpu核数
+                          required:
+                            - device_name
+                            - regions
+                            - gpu_name
+                            - gpu_memory
+                            - gpu_count
+                            - memory
+                            - cpu_cores
+                          x-apifox-orders:
+                            - device_name
+                            - regions
+                            - gpu_name
+                            - gpu_memory
+                            - gpu_count
+                            - memory
+                            - cpu_cores
+                    required:
+                      - count
+                      - results
+                    x-apifox-orders:
+                      - count
+                      - results
+                required:
+                  - code
+                  - message
+                  - data
+                x-apifox-orders:
+                  - code
+                  - message
+                  - data
+              example:
+                code: '0000'
+                message: success
+                data:
+                  count: 5
+                  results:
+                    - device_name: 910B x 4
+                      region_map:
+                        qinghai-yidong:
+                          region: qinghai-yidong
+                          region_name: 青海-移动
+                          mark:
+                            resource:
+                              device_name: 910B x 4
+                              region: qinghai-yidong
+                              gpu_name: 910B
+                              gpu_count: 4
+                              gpu_memory: 98256
+                              memory: 258048
+                              cpu_cores: 52
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS/JyMyihjJQqeFKqK17sDwcaU0wePHNv9sSQFheyncQUznNnv4KxTICBx8+rakGl36i6Lt07OsVuBmNXjups8icZRTMuMv4NsRTnf22cxSBoH2+w5O/tMVt6rnGUV4FNnCeQyf5tnXGrF3h1QdDoW5ENkfTk3pozSvQcjMJ2D+OZhs
+                          price: 0
+                          inventory: 1
+                      regions:
+                        - region: qinghai-yidong
+                          region_name: 青海-移动
+                          mark:
+                            resource:
+                              device_name: 910B x 4
+                              region: qinghai-yidong
+                              gpu_name: 910B
+                              gpu_count: 4
+                              gpu_memory: 98256
+                              memory: 258048
+                              cpu_cores: 52
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS/JyMyihjJQqeFKqK17sDwcaU0wePHNv9sSQFheyncQUznNnv4KxTICBx8+rakGl36i6Lt07OsVuBmNXjups8icZRTMuMv4NsRTnf22cxSBoH2+w5O/tMVt6rnGUV4FNnCeQyf5tnXGrF3h1QdDoW5ENkfTk3pozSvQcjMJ2D+OZhs
+                          price: 0
+                          inventory: 1
+                      gpu_name: 910B
+                      gpu_memory: 98256
+                      gpu_count: 4
+                      memory: 258048
+                      cpu_cores: 52
+                    - device_name: 910B x 2
+                      region_map:
+                        qinghai-yidong:
+                          region: qinghai-yidong
+                          region_name: 青海-移动
+                          mark:
+                            resource:
+                              device_name: 910B x 2
+                              region: qinghai-yidong
+                              gpu_name: 910B
+                              gpu_count: 2
+                              gpu_memory: 49128
+                              memory: 129024
+                              cpu_cores: 26
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS/JyM0ihjJQqeFKqK17sDwcaU0wePHNv9sSQFheyncQUznNnv4KxTICBx8+rakGl36i6Lt07OsVuBmNXjupskicZRTMuMv4NsRTnf22cFTBYb4+w5O/tMVt6rnGUZ/FdnEdQyf5tnXGrF3h1QdDoW+FNlcLANYXyJMWyAQntY8Xe+k
+                          price: 0
+                          inventory: 3
+                      regions:
+                        - region: qinghai-yidong
+                          region_name: 青海-移动
+                          mark:
+                            resource:
+                              device_name: 910B x 2
+                              region: qinghai-yidong
+                              gpu_name: 910B
+                              gpu_count: 2
+                              gpu_memory: 49128
+                              memory: 129024
+                              cpu_cores: 26
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS/JyM0ihjJQqeFKqK17sDwcaU0wePHNv9sSQFheyncQUznNnv4KxTICBx8+rakGl36i6Lt07OsVuBmNXjupskicZRTMuMv4NsRTnf22cFTBYb4+w5O/tMVt6rnGUZ/FdnEdQyf5tnXGrF3h1QdDoW+FNlcLANYXyJMWyAQntY8Xe+k
+                          price: 0
+                          inventory: 3
+                      gpu_name: 910B
+                      gpu_memory: 49128
+                      gpu_count: 2
+                      memory: 129024
+                      cpu_cores: 26
+                    - device_name: 910B x 2
+                      region_map:
+                        jinshan-xining:
+                          region: jinshan-xining
+                          region_name: 河北-廊坊
+                          mark:
+                            resource:
+                              device_name: 910B x 2
+                              region: jinshan-xining
+                              gpu_name: 910B
+                              gpu_count: 2
+                              gpu_memory: 49128
+                              memory: 131072
+                              cpu_cores: 32
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS/JyM0ihjJQqeFKqK17sDwaqU01ePHMf9tSQtneyncQUznNnv4KxTICBx8+rakGl36i6Lt07OsVuBmNXjupskicZRTMuMv4NsRTnf22cFTBYb4+w5O/tMVt6rnGUZ+HdnBcwyf5tnXGrF3h1QdDoW/ENkxUD5hTnx0BTljh2OArSDR
+                          price: 0
+                          inventory: 1
+                      regions:
+                        - region: jinshan-xining
+                          region_name: 河北-廊坊
+                          mark:
+                            resource:
+                              device_name: 910B x 2
+                              region: jinshan-xining
+                              gpu_name: 910B
+                              gpu_count: 2
+                              gpu_memory: 49128
+                              memory: 131072
+                              cpu_cores: 32
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS/JyM0ihjJQqeFKqK17sDwaqU01ePHMf9tSQtneyncQUznNnv4KxTICBx8+rakGl36i6Lt07OsVuBmNXjupskicZRTMuMv4NsRTnf22cFTBYb4+w5O/tMVt6rnGUZ+HdnBcwyf5tnXGrF3h1QdDoW/ENkxUD5hTnx0BTljh2OArSDR
+                          price: 0
+                          inventory: 1
+                      gpu_name: 910B
+                      gpu_memory: 49128
+                      gpu_count: 2
+                      memory: 131072
+                      cpu_cores: 32
+                    - device_name: 910B
+                      region_map:
+                        qinghai-yidong:
+                          region: qinghai-yidong
+                          region_name: 青海-移动
+                          mark:
+                            resource:
+                              device_name: 910B
+                              region: qinghai-yidong
+                              gpu_name: 910B
+                              gpu_count: 1
+                              gpu_memory: 24564
+                              memory: 64512
+                              cpu_cores: 13
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS9cyF0zVOCX6zAee+qpZS1aK0zi/LPO717R0ciNymOGDHuJ2PCZ0+HVA92mq25CHio0t/pzLOdQa0paiDu+4t7DJ5GKtMw/JREDjrh1cFGFtmlukNR4pxA8+fwEkVhDoqGNH/e6tvHNvAixAITrMHYswpXMjhablYihexEyw==
+                          price: 0
+                          inventory: 6
+                      regions:
+                        - region: qinghai-yidong
+                          region_name: 青海-移动
+                          mark:
+                            resource:
+                              device_name: 910B
+                              region: qinghai-yidong
+                              gpu_name: 910B
+                              gpu_count: 1
+                              gpu_memory: 24564
+                              memory: 64512
+                              cpu_cores: 13
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS9cyF0zVOCX6zAee+qpZS1aK0zi/LPO717R0ciNymOGDHuJ2PCZ0+HVA92mq25CHio0t/pzLOdQa0paiDu+4t7DJ5GKtMw/JREDjrh1cFGFtmlukNR4pxA8+fwEkVhDoqGNH/e6tvHNvAixAITrMHYswpXMjhablYihexEyw==
+                          price: 0
+                          inventory: 6
+                      gpu_name: 910B
+                      gpu_memory: 24564
+                      gpu_count: 1
+                      memory: 64512
+                      cpu_cores: 13
+                    - device_name: 910B
+                      region_map:
+                        jinshan-xining:
+                          region: jinshan-xining
+                          region_name: 河北-廊坊
+                          mark:
+                            resource:
+                              device_name: 910B
+                              region: jinshan-xining
+                              gpu_name: 910B
+                              gpu_count: 1
+                              gpu_memory: 24564
+                              memory: 65536
+                              cpu_cores: 16
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS9cyF0zVOCX6zAee+xpZShaK00i/PPMbt7R0ciNymOGDHuJ2PCZ0+HVA92mq25CHio0t/pzLOdQa0paiDu+4t7DJ5GKtMw/JREDjrh1cFGFtmlukNR4pxA8+bwEEFhDoqGNH/e6tvHNvAixAcT3Peu79udTGIz/kFFV1vh0A==
+                          price: 0
+                          inventory: 4
+                      regions:
+                        - region: jinshan-xining
+                          region_name: 河北-廊坊
+                          mark:
+                            resource:
+                              device_name: 910B
+                              region: jinshan-xining
+                              gpu_name: 910B
+                              gpu_count: 1
+                              gpu_memory: 24564
+                              memory: 65536
+                              cpu_cores: 16
+                            mark: >-
+                              L3G2WlaG+chj2qDncuEp6ilXCJS9cyF0zVOCX6zAee+xpZShaK00i/PPMbt7R0ciNymOGDHuJ2PCZ0+HVA92mq25CHio0t/pzLOdQa0paiDu+4t7DJ5GKtMw/JREDjrh1cFGFtmlukNR4pxA8+bwEEFhDoqGNH/e6tvHNvAixAcT3Peu79udTGIz/kFFV1vh0A==
+                          price: 0
+                          inventory: 4
+                      gpu_name: 910B
+                      gpu_memory: 24564
+                      gpu_count: 1
+                      memory: 65536
+                      cpu_cores: 16
+          headers: {}
+          x-apifox-name: 成功
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-296881020-run
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

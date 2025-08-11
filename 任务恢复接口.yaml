@@ -1,0 +1,126 @@
+openapi: 3.0.1
+info:
+  title: ''
+  description: ''
+  version: 1.0.0
+paths:
+  /api/deployment/task/recover:
+    post:
+      summary: 任务恢复接口
+      deprecated: false
+      description: >-
+        任务暂停后，可通过此接口恢复任务运行
+
+
+        API 加验签说明
+
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/create）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 如果请求体需要加密，则 data 为加密后的 Base64 字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+      tags:
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: token
+          in: header
+          description: ''
+          required: true
+          example: ''
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: ''
+          required: true
+          example: '1747379023000'
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: ''
+          required: true
+          example: 1.0.0
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: 如果token为简易模式则无需填写此字段
+          required: false
+          example: ''
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                task_id:
+                  type: integer
+                  title: 任务id
+              required:
+                - task_id
+              x-apifox-orders:
+                - task_id
+            example:
+              task_id: 388
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 响应码
+                  message:
+                    type: string
+                    title: 响应文案
+                required:
+                  - code
+                  - message
+                x-apifox-orders:
+                  - code
+                  - message
+              example:
+                code: '0000'
+                message: success
+          headers: {}
+          x-apifox-name: 成功
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-296882718-run
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

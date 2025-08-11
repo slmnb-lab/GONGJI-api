@@ -1,0 +1,431 @@
+openapi: 3.0.1
+info:
+  title: 任务创建接口
+  description: 共绩算力 Open API - 任务创建接口
+  version: 1.0.0
+paths:
+  /api/deployment/task/create:
+    post:
+      summary: 任务创建接口
+      description: >-
+
+        任务创建接口，资源信息需要通过 "显卡资源查询接口" 获取（mark标识）。
+        如果使用了不存在的资源类型（mark标识），尽管接口会返回成功，GUI面板上也能看到任务被成功创建，但是因为实际资源不存在，任务无法匹配到GPU，Pod不会被分配，亦不会扣费。
+        services数组目前仅支持定义单个service，因而，建议service_name设置为和task_name相同。
+
+
+        API 加验签说明
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/create）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 如果请求体需要加密，则 data 为加密后的 Base64 字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+
+
+        自定义 YAML 导入功能说明
+
+
+        此接口支持通过自定义 YAML 配置来创建任务，提供灵活的容器部署方案：
+
+
+        功能特性
+
+        - 自定义容器配置：支持完整的 Kubernetes Pod 配置
+        - 资源限制设置：可自定义 CPU、内存、GPU 等资源请求和限制
+        - 环境变量配置：支持容器环境变量设置
+        - 端口映射：支持容器端口配置
+        - 存储挂载：支持持久化存储配置
+        - 安全验证：支持 YAML 配置签名校验
+
+
+        使用流程
+
+        1. 准备 YAML 配置
+           创建符合 Kubernetes 规范的 Pod 配置文件
+
+        2. 配置签名校验
+           通过 YAML 校验接口验证配置的有效性和完整性
+
+        3. 创建任务
+           将验证通过的 YAML 配置提交
+
+
+        配置示例
+
+        Deployment 配置示例：
+
+        ```yaml
+
+        apiVersion: apps/v1
+        
+        kind: Deployment
+        
+        metadata:
+          creationTimestamp: null
+          labels:
+            app: d08071742-ubuntu2004-py312-tor-318-a9nywhon
+            gongjiyun.com/task-type: deployment
+          name: d08071742-ubuntu2004-py312-tor-318-a9nywhon
+          namespace: 9tejwixsf7w4bna2ufz0v3ghqggo1nif-318
+        spec:
+          replicas: 1
+          selector:
+            matchLabels:
+              app: d08071742-ubuntu2004-py312-tor-318-a9nywhon
+          strategy: {}
+          template:
+            metadata:
+              creationTimestamp: null
+              labels:
+                app: d08071742-ubuntu2004-py312-tor-318-a9nywhon
+            spec:
+              affinity:
+                nodeAffinity:
+                  preferredDuringSchedulingIgnoredDuringExecution:
+                    - preference:
+                        matchExpressions:
+                          - key: kubernetes.io/role
+                            operator: In
+                            values:
+                              - node
+                      weight: 80
+                    - preference:
+                        matchExpressions:
+                          - key: gongjiyun.com/can-be-used-develop
+                            operator: NotIn
+                            values:
+                              - 'true'
+                      weight: 20
+                  requiredDuringSchedulingIgnoredDuringExecution:
+                    nodeSelectorTerms:
+                      - matchExpressions:
+                          - key: nvidia.com/gpu.product
+                            operator: In
+                            values:
+                              - NVIDIA-GeForce-RTX-4090
+              containers:
+                - image: >-
+                    harbor.suanleme.cn/huang5876/vm/ubuntu2004-py312-torch271-cuda128:hsztest1-20250730182940413
+                  name: d1754559772603-83172-container
+                  resources:
+                    limits:
+                      cpu: '14'
+                      memory: 63Gi
+                      nvidia.com/gpu: '1'
+                    requests:
+                      cpu: 3500m
+                      memory: 16128Mi
+              priorityClassName: default-pc
+              schedulerName: requested-to-capacity-ratio-custom-scheduler
+        status: {}
+
+        ```
+      tags:
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: token
+          in: header
+          description: API 密钥
+          required: true
+          example: 'your_api_token_here'
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: 时间戳（毫秒级），RSA 模式必填
+          required: false
+          example: '1747379023000'
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: API 版本号，RSA 模式必填
+          required: false
+          example: '1.0.0'
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: RSA 签名字符串，仅 RSA 模式需要
+          required: false
+          example: 'base64_encoded_signature_here'
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                task_name:
+                  type: string
+                  title: 任务名
+                  description: 允许小写字母、数字、字符'-'，但不能数字开头
+                resources:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      mark:
+                        type: string
+                        title: 资源mark标识
+                        description: 通过 "显卡资源查询接口" 获取
+                  title: 设备资源
+                points:
+                  type: integer
+                  title: 任务点数
+                services:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      service_name:
+                        type: string
+                        title: 服务名
+                      service_image:
+                        type: string
+                        title: 服务镜像
+                      remote_ports:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            service_port:
+                              type: integer
+                              title: 镜像端口
+                      env:
+                        type: string
+                        title: 环境变量
+                        nullable: true
+                      storage_config:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            storage_id:
+                              type: integer
+                              title: 存储配置id
+                            target_dir:
+                              type: string
+                              title: 目标挂载目录
+                          required:
+                            - storage_id
+                            - target_dir
+                        title: 共享存储配置
+                        nullable: true
+                      custom_yaml:
+                        type: string
+                        title: 自定义 YAML 配置
+                        description: >-
+                          自定义的 Kubernetes YAML 配置内容，用于替代默认的 Pod 配置。
+                          使用此字段时，需要先通过 YAML 配置签名校验接口验证配置的有效性。
+                          支持完整的 Kubernetes Pod 配置，包括容器、环境变量、资源限制等。
+                          注意：使用自定义 YAML 时，service_image 字段将被忽略。
+                        nullable: true
+                        example: |
+                          apiVersion: v1
+                          kind: Pod
+                          metadata:
+                            name: custom-task-pod
+                            labels:
+                              app: custom-task
+                          spec:
+                            containers:
+                            - name: custom-container
+                              image: nginx:latest
+                              ports:
+                              - containerPort: 80
+                              env:
+                              - name: CUSTOM_ENV
+                                value: "custom_value"
+                              resources:
+                                requests:
+                                  memory: "256Mi"
+                                  cpu: "250m"
+                                limits:
+                                  memory: "512Mi"
+                                  cpu: "500m"
+                    required:
+                      - service_name
+                      - service_image
+                      - remote_ports
+                  title: 服务资源
+              required:
+                - task_name
+                - resources
+                - points
+                - services
+            example:
+              task_name: "test-task"
+              resources:
+                - mark: "your_resource_mark"
+              points: 1
+              services:
+                - service_name: "test-service"
+                  service_image: "harbor.suanleme.cn/library/ffmpeg-api:cpu"
+                  remote_ports:
+                    - service_port: 8000
+                  env: null
+                  storage_config: null
+                  custom_yaml: null
+            examples:
+              standard_task:
+                summary: 标准任务创建
+                value:
+                  task_name: "test-task"
+                  resources:
+                    - mark: "your_resource_mark"
+                  points: 1
+                  services:
+                    - service_name: "test-service"
+                      service_image: "harbor.suanleme.cn/library/ffmpeg-api:cpu"
+                      remote_ports:
+                        - service_port: 8000
+                      env: null
+                      storage_config: null
+                      custom_yaml: null
+              custom_yaml_task:
+                summary: 自定义 YAML 任务创建
+                value:
+                  task_name: "custom-yaml-task"
+                  resources:
+                    - mark: "your_resource_mark"
+                  points: 1
+                  services:
+                    - service_name: "custom-yaml-service"
+                      service_image: "nginx:latest"
+                      remote_ports:
+                        - service_port: 80
+                      env: null
+                      storage_config: null
+                      custom_yaml: |
+                        apiVersion: v1
+                        kind: Pod
+                        metadata:
+                          name: custom-task-pod
+                          labels:
+                            app: custom-task
+                        spec:
+                          containers:
+                          - name: custom-container
+                            image: nginx:latest
+                            ports:
+                            - containerPort: 80
+                            env:
+                            - name: CUSTOM_ENV
+                              value: "custom_value"
+                            resources:
+                              requests:
+                                memory: "256Mi"
+                                cpu: "250m"
+                              limits:
+                                memory: "512Mi"
+                                cpu: "500m"
+      responses:
+        '200':
+          description: '请求成功'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 响应码
+                  message:
+                    type: string
+                    title: 响应信息
+                  data:
+                    type: object
+                    properties:
+                      task_id:
+                        type: integer
+                        title: 任务id
+                    required:
+                      - task_id
+              example:
+                code: '0000'
+                message: 'success'
+                data:
+                  task_id: 504
+        '400':
+          description: '请求参数错误'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                  message:
+                    type: string
+                    title: 错误信息
+              example:
+                code: '4001'
+                message: '参数验证失败'
+        '401':
+          description: '认证失败'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                  message:
+                    type: string
+                    title: 错误信息
+              example:
+                code: '4001'
+                message: '签名验证失败或 token 无效'
+        '500':
+          description: '服务器内部错误'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    title: 错误码
+                  message:
+                    type: string
+                    title: 错误信息
+              example:
+                code: '5000'
+                message: '服务器内部错误'
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []
