@@ -1,0 +1,224 @@
+openapi: 3.0.1
+info:
+  title: 任务Pod事件查询接口
+  description: 查询任务Pod相关的事件信息
+  version: 1.0.0
+paths:
+  /api/deployment/task/pod_event:
+    get:
+      summary: 获取任务Pod事件
+      deprecated: false
+      description: >-
+        此接口用于查询任务Pod相关的事件信息，支持按节点ID查询。
+
+
+        API 加验签说明
+
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/task/pod_event）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 如果请求体需要加密，则 data 为加密后的 Base64 字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+      tags:
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: point_id
+          in: query
+          description: 节点ID
+          required: true
+          example: '1219313'
+          schema:
+            type: string
+        - name: token
+          in: header
+          description: API访问令牌
+          required: true
+          example: 3fd177d4-b3fa-4ef5-bfd5-3faec9092a61-20250611164237
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: API版本号
+          required: true
+          example: 1.0.0
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: 请求时间戳
+          required: true
+          example: '1750233166385'
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: 签名字符串，用于API安全验证
+          required: true
+          example: >-
+            Di5m2uE0N/jvmTJ/3dIF5flHN37Xs+0kFQhZkTf59EI090c7FpRZmJFqSyGaM/rUQ1USfdnRfcMHAg1zWkjtmtvobT9E47shFW0flMxKnaCxIaDpkY5I94BETLLwlrvVTgOm/c7XBRCvq1hRaUD+fbZIvY4HSaPP8uWLSo/oABu8u6vUtll/KFSdAfWMLTrs/ChnkK+v39JT6sQg42Mrzxkal4tuhJuk3AT4vugDUHgkjeIqBdRVqk4w792O6qgWyHwcZabF0CFrsXKSywwofT/U7H8CbEVzUWmK6tr9Rfstm4MhIjRFIXzJYaCOl5FcSMHx5yVsARiKEmE8oMr5MA==
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 0000表示成功
+                  message:
+                    type: string
+                    description: 响应消息
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        event_id:
+                          type: string
+                          description: 事件ID
+                        event_type:
+                          type: string
+                          description: 事件类型
+                        event_time:
+                          type: string
+                          format: date-time
+                          description: 事件发生时间
+                        pod_name:
+                          type: string
+                          description: Pod名称
+                        node_name:
+                          type: string
+                          description: 节点名称
+                        event_message:
+                          type: string
+                          description: 事件描述信息
+                        reason:
+                          type: string
+                          description: 事件原因
+                        count:
+                          type: integer
+                          description: 事件计数
+                      x-apifox-orders:
+                        - event_id
+                        - event_type
+                        - event_time
+                        - pod_name
+                        - node_name
+                        - event_message
+                        - reason
+                        - count
+                required:
+                  - code
+                  - message
+                  - data
+                x-apifox-orders:
+                  - code
+                  - message
+                  - data
+          headers:
+            access-control-allow-headers:
+              example: Content-Type, token, version, sign_str, timestamp
+              schema:
+                type: string
+            access-control-allow-methods:
+              example: GET, POST, PUT, DELETE, OPTIONS
+              schema:
+                type: string
+            access-control-allow-origin:
+              example: '*'
+              schema:
+                type: string
+            content-type:
+              example: application/json
+              schema:
+                type: string
+            date:
+              example: Wed, 13 Aug 2025 07:09:17 GMT
+              schema:
+                type: string
+            server:
+              example: istio-envoy
+              schema:
+                type: string
+            x-envoy-upstream-service-time:
+              example: '0'
+              schema:
+                type: string
+          x-apifox-name: 成功
+        '400':
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 错误代码
+                  message:
+                    type: string
+                    description: 错误信息
+        '401':
+          description: 认证失败
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 错误代码
+                  message:
+                    type: string
+                    description: 认证失败信息
+        '500':
+          description: 服务器内部错误
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 错误代码
+                  message:
+                    type: string
+                    description: 服务器错误信息
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-310631391-run
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: https://openapi.suanli.cn
+    description: 正式环境
+security: []

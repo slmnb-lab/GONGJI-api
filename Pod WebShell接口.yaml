@@ -1,0 +1,242 @@
+openapi: 3.0.1
+info:
+  title: Pod WebShell接口
+  description: 通过WebSocket建立Pod的终端连接，支持交互式命令行操作
+  version: 1.0.0
+paths:
+  /api/deployment/pod/webshell:
+    get:
+      summary: 建立Pod WebShell连接
+      deprecated: false
+      description: >-
+        此接口用于建立Pod的WebShell连接，通过WebSocket协议提供交互式终端访问。
+
+
+        API 加验签说明
+
+
+
+        根据 API 密钥模式，支持两种调用方式：
+
+        快速模式：仅需在 Header 中传递 token 参数
+        
+        RSA 模式：需要 RSA 签名验证，需额外传递 token、timestamp、version、sign_str 参数。
+
+
+        签名生成步骤
+
+        1. 构建待签名字符串：
+           - path: 接口地址（如：/api/deployment/pod/webshell）
+           - version: 请求头中的接口版本（如：1.0.0）
+           - timestamp: 请求头中的时间戳（毫秒）
+           - token: 请求头中的 token
+           - data: 接口请求体 JSON 字符串
+
+        2. 使用 RSA-SHA256 算法对待签名字符串进行签名
+
+        3. 将签名结果转换为 Base64 字符串
+
+        4. 将 Base64 签名字符串设置到请求头的 sign_str 字段。
+
+        注意事项：
+        - 签名字符串中各参数用换行符 \n 连接
+        - 如果请求体需要加密，则 data 为加密后的 Base64 字符串
+        - 同时需要加密和加签时，必须先进行加密步骤，再进行加签步骤
+        - 此接口使用WebSocket协议，需要升级HTTP连接
+      tags:
+        - 共绩算力 Open API/任务
+      parameters:
+        - name: command
+          in: query
+          description: 要执行的命令
+          required: true
+          example: /bin/bash
+          schema:
+            type: string
+        - name: tty
+          in: query
+          description: 是否启用TTY模式
+          required: true
+          example: 'true'
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: point_id
+          in: query
+          description: 节点ID
+          required: true
+          example: '1219313'
+          schema:
+            type: string
+        - name: token
+          in: header
+          description: API访问令牌
+          required: true
+          example: 1404197a-bbb2-4580-a633-be6b02a87ea0-20250808170209
+          schema:
+            type: string
+        - name: version
+          in: header
+          description: API版本号
+          required: true
+          example: 1.0.0
+          schema:
+            type: string
+        - name: timestamp
+          in: header
+          description: 请求时间戳
+          required: true
+          example: '1755069257087'
+          schema:
+            type: string
+        - name: sign_str
+          in: header
+          description: 签名字符串，用于API安全验证
+          required: true
+          example: >-
+            GHqVK1LGq9D/y6QYeUVwC3XxXRHmnUE3W9EBFmE78w2FfxsWlr8ekJOvWsTDPlOcgvK/ftKrIuoojWudko/osTVxaATznKIGKdDd073DFiOMnKnDlux47Afbiv7MFNjDrFnfq1t2nFQOyg3ZzYCdE6KyEXPhsDEqVEEbUQlJZhRbG8sZsWy1Bds/PV1MaI89GAoxp1lQrfnd0DmOtvD+2+lVag4LuQ46fMwg6JrNCk/Wg5G7fa9YX0fXOEWqCN2Sih8+JZ2+sc64jWZPCypokAjGvDVUeM3k57PnhZMRh6c/9eT6iZsLxFg01yqkeGofVDUkDxnOSNBIcivCXxnP6Q==
+          schema:
+            type: string
+        - name: sec-websocket-protocol
+          in: header
+          description: WebSocket协议，包含认证信息
+          required: true
+          example: >-
+            %7B%22version%22%3A%221.0.0%22%2C%22timestamp%22%3A%221755069257087%22%2C%22token%22%3A%221404197a-bbb2-4580-a633-be6b02a87ea0-20250808170209%22%2C%22sign_str%22%3A%22GHqVK1LGq9D%2Fy6QYeUVwC3XxXRHmnUE3W9EBFmE78w2FfxsWlr8ekJOvWsTDPlOcgvK%2FftKrIuoojWudko%2FosTVxaATznKIGKdDd073DFiOMnKnDlux47Afbiv7MFNjDrFnfq1t2nFQOyg3ZzYCdE6KyEXPhsDEqVEEbUQlJZhRbG8sZsWy1Bds%2FPV1MaI89GAoxp1lQrfnd0DmOtvD%2B2%2BlVag4LuQ46fMwg6JrNCk%2FWg5G7fa9YX0fXOEWqCN2Sih8%2BJZ2%2Bsc64jWZPCypokAjGvDVUeM3k57PnhZMRh6c%2F9eT6iZsLxFg01yqkeGofVDUkDxnOSNBIcivCXxnP6Q%3D%3D%22%7D
+          schema:
+            type: string
+        - name: sec-websocket-key
+          in: header
+          description: WebSocket握手密钥
+          required: true
+          example: JWftVMJguytht0ykHMZN0A==
+          schema:
+            type: string
+        - name: sec-websocket-version
+          in: header
+          description: WebSocket协议版本
+          required: true
+          example: '13'
+          schema:
+            type: string
+        - name: upgrade
+          in: header
+          description: 升级协议类型
+          required: true
+          example: websocket
+          schema:
+            type: string
+        - name: connection
+          in: header
+          description: 连接类型
+          required: true
+          example: Upgrade
+          schema:
+            type: string
+      responses:
+        '101':
+          description: 协议切换成功
+          headers:
+            access-control-allow-headers:
+              example: Content-Type, token, version, sign_str, timestamp
+              schema:
+                type: string
+            access-control-allow-methods:
+              example: GET, POST, PUT, DELETE, OPTIONS
+              schema:
+                type: string
+            access-control-allow-origin:
+              example: '*'
+              schema:
+                type: string
+            connection:
+              example: Upgrade
+              schema:
+                type: string
+            date:
+              example: Wed, 13 Aug 2025 07:14:28 GMT
+              schema:
+                type: string
+            server:
+              example: istio-envoy
+              schema:
+                type: string
+            upgrade:
+              example: websocket
+              schema:
+                type: string
+            sec-websocket-accept:
+              example: VL32mwtEkGeEskBXrvXwU5sQR1Y=
+              schema:
+                type: string
+            sec-websocket-protocol:
+              example: >-
+                %7B%22version%22%3A%221.0.0%22%2C%22timestamp%22%3A%221755069257087%22%2C%22token%22%3A%221404197a-bbb2-4580-a633-be6b02a87ea0-20250808170209%22%2C%22sign_str%22%3A%22GHqVK1LGq9D%2Fy6QYeUVwC3XxXRHmnUE3W9EBFmE78w2FfxsWlr8ekJOvWsTDPlOcgvK%2FftKrIuoojWudko%2FosTVxaATznKIGKdDd073DFiOMnKnDlux47Afbiv7MFNjDrFnfq1t2nFQOyg3ZzYCdE6KyEXPhsDEqVEEbUQlJZhRbG8sZsWy1Bds%2FPV1MaI89GAoxp1lQrfnd0DmOtvD%2B2%2BlVag4LuQ46fMwg6JrNCk%2FWg5G7fa9YX0fXOEWqCN2Sih8%2BJZ2%2Bsc64jWZPCypokAjGvDVUeM3k57PnhZMRh6c%2F9eT6iZsLxFg01yqkeGofVDUkDxnOSNBIcivCXxnP6Q%3D%3D%22%7D
+              schema:
+                type: string
+          x-apifox-name: 协议切换成功
+        '400':
+          description: 请求参数错误
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 错误代码
+                  message:
+                    type: string
+                    description: 错误信息
+        '401':
+          description: 认证失败
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 错误代码
+                  message:
+                    type: string
+                    description: 认证失败信息
+        '426':
+          description: 需要升级协议
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 错误代码
+                  message:
+                    type: string
+                    description: 需要升级到WebSocket协议
+        '500':
+          description: 服务器内部错误
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                    description: 错误代码
+                  message:
+                    type: string
+                    description: 服务器错误信息
+      security: []
+      x-apifox-folder: 共绩算力 Open API/任务
+      x-apifox-status: released
+      x-run-in-apifox: https://app.apifox.com/web/project/3025695/apis/api-310631391-run
+components:
+  schemas: {}
+  securitySchemes: {}
+servers:
+  - url: wss://openapi.suanli.cn
+    description: 正式环境WebSocket
+  - url: https://openapi.suanli.cn
+    description: 正式环境HTTP
+security: []
